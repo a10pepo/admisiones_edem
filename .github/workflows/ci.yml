@@ -1,0 +1,58 @@
+name: CI
+
+# Se ejecuta en cada commit (push) a cualquier rama y en cada pull request
+# hacia las ramas permanentes. Al mergear una PR se produce un push a la
+# rama destino, por lo que el CI vuelve a ejecutarse sobre el resultado.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [develop, stage, main]
+
+# Permisos mínimos: el CI solo necesita leer el código.
+permissions:
+  contents: read
+
+# Cancela ejecuciones anteriores de la misma rama/PR si llega un commit nuevo.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    name: Formato de código
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Comprobar formato
+        # Sprint 1: job vacío. Se añadirá el linter/formatter cuando se
+        # cierre la selección de tecnologías (issue #7).
+        run: echo "Comprobación de formato pendiente de definir (issue #7)."
+
+  security:
+    name: Vulnerabilidades de seguridad
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Análisis de seguridad
+        # Sprint 1: job vacío. Se añadirá el escaneo de dependencias y código
+        # cuando se cierre la selección de tecnologías (issue #7).
+        run: echo "Análisis de seguridad pendiente de definir (issue #7)."
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Los tests solo se ejecutan si el formato y la seguridad pasan.
+    needs: [format, security]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Ejecutar tests
+        # Sprint 1: job vacío. Se añadirá el runner de tests cuando exista
+        # código en el repositorio (issues #3 y #7).
+        run: echo "Ejecución de tests pendiente de definir (issues #3 y #7)."
