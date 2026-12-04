@@ -3,6 +3,7 @@ name: CI
 # Se ejecuta en cada commit (push) a cualquier rama y en cada pull request
 # hacia las ramas permanentes. Al mergear una PR se produce un push a la
 # rama destino, por lo que el CI vuelve a ejecutarse sobre el resultado.
+# Documentación: docs/ci.md
 on:
   push:
     branches: ["**"]
@@ -18,18 +19,54 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# Todos los jobs son independientes (sin `needs`) para que un fallo en uno
+# no oculte los errores de los demás.
+#
+# Las acciones se fijan por SHA completo del commit (referencia inmutable).
+# Para actualizarlas, sustituye el SHA y el comentario con la versión.
 jobs:
+  actionlint:
+    name: Validación del workflow (actionlint)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      ACTIONLINT_VERSION: "1.7.12"
+      ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Descargar actionlint (versión fijada y checksum verificado)
+        run: |
+          archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -sSfL -o "${RUNNER_TEMP}/${archive}" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${archive}"
+          echo "${ACTIONLINT_SHA256}  ${RUNNER_TEMP}/${archive}" | sha256sum --check --strict
+          tar -xzf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}" actionlint
+      - name: Ejecutar actionlint
+        run: |
+          "${RUNNER_TEMP}/actionlint" -color
+
   format:
     name: Formato de código
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Sprint 1: job vacío. Cuando se cierre la selección de tecnologías
+      # (issue #7), sustituir este paso por uno por departamento:
+      #   - Frontend: formatter/linter del frontend en su carpeta.
+      #   - Backend: formatter/linter del backend en su carpeta.
+      #   - Data: formatter/linter de notebooks, SQL o scripts de datos.
+      # Cada paso debe terminar con código distinto de 0 si el formato no es
+      # correcto (modo "check", nunca reescribiendo ficheros).
       - name: Comprobar formato
-        # Sprint 1: job vacío. Se añadirá el linter/formatter cuando se
-        # cierre la selección de tecnologías (issue #7).
-        run: echo "Comprobación de formato pendiente de definir (issue #7)."
+        run: |
+          echo "Comprobación de formato pendiente de definir (issue #7)."
 
   security:
     name: Vulnerabilidades de seguridad
@@ -37,22 +74,50 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Sprint 1: job vacío. Cuando se cierre la selección de tecnologías
+      # (issue #7), añadir:
+      #   - Frontend: auditoría de dependencias del frontend.
+      #   - Backend: auditoría de dependencias y análisis estático (SAST).
+      #   - Data: auditoría de dependencias de los scripts y pipelines.
+      #   - Común: detección de secretos en el repositorio.
       - name: Análisis de seguridad
-        # Sprint 1: job vacío. Se añadirá el escaneo de dependencias y código
-        # cuando se cierre la selección de tecnologías (issue #7).
-        run: echo "Análisis de seguridad pendiente de definir (issue #7)."
+        run: |
+          echo "Análisis de seguridad pendiente de definir (issue #7)."
 
   tests:
     name: Tests
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # Los tests solo se ejecutan si el formato y la seguridad pasan.
-    needs: [format, security]
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Sprint 1: job vacío. Cuando exista código (issues #3 y #7), añadir
+      # un paso por departamento que ejecute sus tests:
+      #   - Frontend: tests unitarios y de componentes.
+      #   - Backend: tests unitarios y de API.
+      #   - Data: tests de transformaciones y validación de datos.
       - name: Ejecutar tests
-        # Sprint 1: job vacío. Se añadirá el runner de tests cuando exista
-        # código en el repositorio (issues #3 y #7).
-        run: echo "Ejecución de tests pendiente de definir (issues #3 y #7)."
+        run: |
+          echo "Ejecución de tests pendiente de definir (issues #3 y #7)."
+
+  integration:
+    name: Integración (Docker Compose)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Sprint 1: job vacío. Cuando exista docker-compose.yml, sustituir por:
+      #   1. docker compose up -d --build --wait
+      #   2. Tests de integración o de humo contra los servicios levantados.
+      #   3. docker compose down -v (en un paso con `if: always()`).
+      - name: Tests de integración
+        run: |
+          echo "Integración con Docker Compose pendiente de definir (futuros sprints)."
