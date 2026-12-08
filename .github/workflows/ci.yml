@@ -10,7 +10,9 @@ on:
   pull_request:
     branches: [develop, stage, main]
 
-# Permisos mínimos: el CI solo necesita leer el código.
+# Permisos mínimos a nivel global: solo lectura del código.
+# El job `report` declara sus propios permisos (pull-requests: write) para
+# poder comentar en la PR; el resto de jobs no recibe ese permiso.
 permissions:
   contents: read
 
@@ -19,8 +21,9 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-# Todos los jobs son independientes (sin `needs`) para que un fallo en uno
-# no oculte los errores de los demás.
+# Los jobs de comprobación son independientes (sin `needs`) para que un
+# fallo en uno no oculte los errores de los demás. Solo el job `report`
+# depende de ellos, porque necesita sus resultados para el informe.
 #
 # Las acciones se fijan por SHA completo del commit (referencia inmutable).
 # Para actualizarlas, sustituye el SHA y el comentario con la versión.
@@ -122,7 +125,7 @@ jobs:
         run: |
           echo "Integración con Docker Compose pendiente de definir (futuros sprints)."
 
-            # Informe automático de los resultados del CI
+  # Informe automático de los resultados del CI en la PR (ver docs/ci.md).
   report:
     name: Informe en la PR
     needs: [actionlint, format, security, tests, integration]
