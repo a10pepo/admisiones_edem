@@ -1,6 +1,74 @@
 # Proyecto de Admisiones
 Proyecto para la gestión del proceso de admisiones en EDEM
 
+> **Estado:** Sprint 1, montaje del proyecto (repositorio, proceso de trabajo, CI y tecnologías).
+> La solución concreta todavía la tiene que decidir el departamento de producto; las secciones marcadas como *provisional* se actualizarán cuando haya decisión.
+
+## Índice
+- [Proyecto de Admisiones](#proyecto-de-admisiones)
+  - [Índice](#índice)
+  - [Objetivo y alcance](#objetivo-y-alcance)
+  - [Diagrama funcional](#diagrama-funcional)
+  - [Estructura del repositorio](#estructura-del-repositorio)
+  - [Tecnologías](#tecnologías)
+  - [Arrancar en local](#arrancar-en-local)
+  - [Cómo contribuir](#cómo-contribuir)
+  - [Integración continua (CI)](#integración-continua-ci)
+  - [Equipos](#equipos)
+
+## Objetivo y alcance
+
+*Provisional, pendiente de la decisión de producto y de las conclusiones del research.*
+
+**Objetivo:** mejorar el proceso de admisiones de EDEM para los candidatos y para el equipo de admisiones, apoyándonos en datos e IA.
+
+**Dentro del alcance del Sprint 1:**
+- Repositorio organizado por áreas, con responsables por carpeta.
+- Proceso de trabajo con ramas y Pull Requests documentado.
+- Integración continua con comprobaciones de formato, seguridad, tests e integración (por ahora vacías).
+- Selección de tecnologías y una demo que prueba que funcionan juntas.
+
+**Fuera del alcance del Sprint 1:**
+- Funcionalidades del producto (se definirán cuando producto decida la solución).
+- Despliegue en la nube y datos reales de candidatos.
+
+## Diagrama funcional
+
+*Provisional: recorrido general de un candidato, a validar con el research y con el departamento de admisiones.*
+
+```mermaid
+flowchart LR
+    A[Interés<br/>el candidato conoce EDEM] --> B[Solicitud<br/>envía sus datos y documentos]
+    B --> C[Evaluación<br/>el equipo de admisiones la revisa]
+    C --> D{Decisión}
+    D -- Admitido --> E[Matrícula]
+    D -- No admitido --> F[Comunicación al candidato]
+
+    subgraph Sistema
+        W[frontend<br/>web] --> API[backend<br/>API] --> DB[(Base de datos)]
+        API --> IA[ai<br/>modelos]
+        DB --> DT[data<br/>análisis]
+    end
+```
+
+## Estructura del repositorio
+
+Monorepo con una carpeta raíz por área ([ADR 0001](architecture/adr/0001-estructura-del-repositorio.md)):
+
+| Carpeta | Contenido |
+|---|---|
+| [`frontend/`](frontend/) | Aplicación web (React + Vite) |
+| [`backend/`](backend/) | API (Python 3.12 + FastAPI) y esquema de la base de datos |
+| [`data/`](data/) | Trabajo del equipo de Data |
+| [`ai/`](ai/) | Trabajo del equipo de IA |
+| [`architecture/`](architecture/) | Decisiones de arquitectura (ADR) y diagramas |
+| [`docs/`](docs/) | Documentación del proyecto (por ejemplo, el [CI](docs/ci.md)) |
+| [`.github/`](.github/) | Workflows de CI, plantilla de PR y `CODEOWNERS` |
+
+Cada carpeta tiene su propio `README.md` con más detalle.
+
+> ⚠️ No se suben al repositorio datos reales ni datos personales.
+
 ## Tecnologías
 
 > ⚠️ **Propuesta inicial.** Las tecnologías pueden cambiar según los requisitos del departamento
@@ -26,13 +94,15 @@ Proyecto para la gestión del proceso de admisiones en EDEM
 | Tests | pytest | Estándar en Python y fácil de aprender | Cada funcionalidad nueva lleva al menos un test |
 | Diagramas | Mermaid | Se escribe en Markdown y GitHub lo dibuja directamente | Los diagramas viven en el repo como texto, no como imágenes sueltas |
 
-### Criterios para añadir una tecnología nueva
+**Criterios para añadir una tecnología nueva:**
 1. Resuelve una necesidad que no cubren las actuales.
 2. Es gratuita, entra en el presupuesto de GCP o la aprueba el cliente.
 3. Al menos dos personas del equipo saben usarla o se comprometen a aprenderla.
 4. Se propone en una Discussion y se añade a esta tabla antes de usarla.
 
-### Demo: hola mundo con estas tecnologías
+## Arrancar en local
+
+El código de `frontend/` y `backend/` es, por ahora, una **demo «hola mundo»** que prueba que las tecnologías funcionan juntas: la web muestra un saludo que la API lee de PostgreSQL.
 
 ```mermaid
 flowchart LR
@@ -40,8 +110,6 @@ flowchart LR
     F -- /api --> B[backend<br/>FastAPI · :8000]
     B -- SQL --> D[(PostgreSQL · :5432)]
 ```
-
-El código de `frontend/` y `backend/` es, por ahora, una demo mínima que prueba que las tecnologías funcionan juntas: la web muestra un saludo que la API lee de PostgreSQL.
 
 **Requisito:** Docker Desktop (o Docker + Docker Compose).
 
@@ -57,3 +125,23 @@ docker compose up --build
 
 Para pararlo: `docker compose down` (con `-v` se borran también los datos de la base de datos).
 Las credenciales por defecto (`admisiones` / `admisiones`) son solo para local; para cambiarlas, copia `.env.example` como `.env`.
+
+## Cómo contribuir
+
+El proceso completo está en [`CONTRIBUTING.md`](CONTRIBUTING.md). En resumen:
+
+- **Ramas permanentes:** `develop` (integración) → `stage` (pre-producción) → `main` (producción, rama por defecto). Solo reciben cambios por Pull Request.
+- **Ramas de trabajo:** salen de `develop` y siguen el formato `tipo/<nº-issue>-descripcion` (`feature/`, `fix/`, `docs/`, `chore/`).
+- **Aprobaciones:** 1 code owner hacia `develop`, 2 hacia `stage` y 2 hacia `main` (una del profesor). Nadie aprueba su propia PR.
+- **Merge:** squash hacia `develop`; merge commit en las promociones a `stage` y `main`.
+- **Issues:** la PR lleva `Closes #N` en la descripción; la issue se cierra sola cuando el cambio llega a `main`.
+
+Los responsables de cada carpeta se definen en `.github/CODEOWNERS`.
+
+## Integración continua (CI)
+
+Cada push y cada PR hacia `develop`, `stage` o `main` ejecuta el workflow de GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)), que comprueba formato, seguridad, tests e integración con Docker Compose y publica el resultado en la PR. En el Sprint 1 la mayoría de comprobaciones están vacías y se irán completando. Detalle en [`docs/ci.md`](docs/ci.md).
+
+## Equipos
+
+La composición de los equipos está en [`EQUIPOS.md`](EQUIPOS.md).
