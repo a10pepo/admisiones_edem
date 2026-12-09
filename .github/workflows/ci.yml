@@ -1,0 +1,206 @@
+name: CI
+
+# Se ejecuta en cada commit (push) a cualquier rama y en cada pull request
+# hacia las ramas permanentes. Al mergear una PR se produce un push a la
+# rama destino, por lo que el CI vuelve a ejecutarse sobre el resultado.
+# Documentación: docs/ci.md
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [develop, stage, main]
+
+# Permisos mínimos a nivel global: solo lectura del código.
+# El job `report` declara sus propios permisos (pull-requests: write) para
+# poder comentar en la PR; el resto de jobs no recibe ese permiso.
+permissions:
+  contents: read
+
+# Cancela ejecuciones anteriores de la misma rama/PR si llega un commit nuevo.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# Los jobs de comprobación son independientes (sin `needs`) para que un
+# fallo en uno no oculte los errores de los demás. Solo el job `report`
+# depende de ellos, porque necesita sus resultados para el informe.
+#
+# Las acciones se fijan por SHA completo del commit (referencia inmutable).
+# Para actualizarlas, sustituye el SHA y el comentario con la versión.
+jobs:
+  actionlint:
+    name: Validación del workflow (actionlint)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      ACTIONLINT_VERSION: "1.7.12"
+      ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Descargar actionlint (versión fijada y checksum verificado)
+        run: |
+          archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -sSfL -o "${RUNNER_TEMP}/${archive}" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${archive}"
+          echo "${ACTIONLINT_SHA256}  ${RUNNER_TEMP}/${archive}" | sha256sum --check --strict
+          tar -xzf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}" actionlint
+      - name: Ejecutar actionlint
+        run: |
+          "${RUNNER_TEMP}/actionlint" -color
+
+  format:
+    name: Formato de código
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Sprint 1: job vacío. Cuando se cierre la selección de tecnologías
+      # (issue #7), sustituir este paso por uno por departamento:
+      #   - Frontend: formatter/linter del frontend en su carpeta.
+      #   - Backend: formatter/linter del backend en su carpeta.
+      #   - Data: formatter/linter de notebooks, SQL o scripts de datos.
+      # Cada paso debe terminar con código distinto de 0 si el formato no es
+      # correcto (modo "check", nunca reescribiendo ficheros).
+      - name: Comprobar formato
+        run: |
+          echo "Comprobación de formato pendiente de definir (issue #7)."
+
+  security:
+    name: Vulnerabilidades de seguridad
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Sprint 1: job vacío. Cuando se cierre la selección de tecnologías
+      # (issue #7), añadir:
+      #   - Frontend: auditoría de dependencias del frontend.
+      #   - Backend: auditoría de dependencias y análisis estático (SAST).
+      #   - Data: auditoría de dependencias de los scripts y pipelines.
+      #   - Común: detección de secretos en el repositorio.
+      - name: Análisis de seguridad
+        run: |
+          echo "Análisis de seguridad pendiente de definir (issue #7)."
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Sprint 1: job vacío. Cuando exista código (issues #3 y #7), añadir
+      # un paso por departamento que ejecute sus tests:
+      #   - Frontend: tests unitarios y de componentes.
+      #   - Backend: tests unitarios y de API.
+      #   - Data: tests de transformaciones y validación de datos.
+      - name: Ejecutar tests
+        run: |
+          echo "Ejecución de tests pendiente de definir (issues #3 y #7)."
+
+  integration:
+    name: Integración (Docker Compose)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Sprint 1: job vacío. Cuando exista docker-compose.yml, sustituir por:
+      #   1. docker compose up -d --build --wait
+      #   2. Tests de integración o de humo contra los servicios levantados.
+      #   3. docker compose down -v (en un paso con `if: always()`).
+      - name: Tests de integración
+        run: |
+          echo "Integración con Docker Compose pendiente de definir (futuros sprints)."
+
+  # Informe automático de los resultados del CI en la PR (ver docs/ci.md).
+  report:
+    name: Informe en la PR
+    needs: [actionlint, format, security, tests, integration]
+    if: >-
+      !cancelled() &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Publicar resultado del CI
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          CI_RESULTS: ${{ toJSON(needs) }}
+        with:
+          script: |
+            const needs = JSON.parse(process.env.CI_RESULTS);
+
+            const icon = {
+              success: '✅ OK',
+              failure: '❌ Fallido',
+              cancelled: '⏹️ Cancelado',
+              skipped: '⏭️ Omitido',
+            };
+
+            // Estado de implementación durante el Sprint 1.
+            // Actualizar cuando se implementen los jobs reales.
+            const implementation = {
+              actionlint: 'Activo',
+              format: 'Pendiente',
+              security: 'Pendiente',
+              tests: 'Pendiente',
+              integration: 'Pendiente',
+            };
+
+            const rows = Object.entries(needs).map(([job, r]) =>
+              `| ${job} | ${icon[r.result] ?? r.result} | ${implementation[job] ?? 'Sin definir'} |`
+            );
+
+            const allPassed = Object.values(needs).every(r => r.result === 'success');
+
+            const url = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const marker = '<!-- ci-report -->';
+
+            const body = [
+              marker,
+              '## Resultado del CI',
+              '',
+              allPassed ? '✅ Ejecución correcta del CI' : '❌ CI con comprobaciones no superadas',
+              '',
+              '| Job | Ejecución | Implementación |',
+              '|---|---|---|',
+              ...rows,
+              '',
+              'Los jobs pendientes todavía no realizan comprobaciones reales.',
+              '',
+              `Commit: ${context.payload.pull_request.head.sha.slice(0, 7)}`,
+              '',
+              `[Ver ejecución completa](${url})`,
+            ].join('\n');
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            });
+
+            const old = comments.find(c =>
+              c.user?.login === 'github-actions[bot]' && c.body?.includes(marker)
+            );
+
+            if (old) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: old.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+            }
