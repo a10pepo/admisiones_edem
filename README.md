@@ -45,22 +45,22 @@ flowchart LR
     D -- No admitido --> F[Comunicación al candidato]
 
     subgraph Sistema
-        W[frontend<br/>web] --> API[backend<br/>API] --> DB[(Base de datos)]
-        API --> IA[ai<br/>modelos]
-        DB --> DT[data<br/>análisis]
+        W[src/frontend<br/>web] --> API[src/backend<br/>API] --> DB[(Base de datos)]
+        API --> IA[src/ai<br/>modelos]
+        DB --> DT[src/data<br/>análisis]
     end
 ```
 
 ## Estructura del repositorio
 
-Monorepo con una carpeta raíz por área ([ADR 0001](architecture/adr/0001-estructura-del-repositorio.md)):
+Monorepo: el código de cada área vive dentro de `src/` y la documentación queda fuera ([ADR 0001](architecture/adr/0001-estructura-del-repositorio.md)):
 
 | Carpeta | Contenido |
 |---|---|
-| [`frontend/`](frontend/) | Aplicación web (React + Vite) |
-| [`backend/`](backend/) | API (Python 3.12 + FastAPI) y esquema de la base de datos |
-| [`data/`](data/) | Trabajo del equipo de Data |
-| [`ai/`](ai/) | Trabajo del equipo de IA |
+| [`src/frontend/`](src/frontend/) | Aplicación web (React + Vite) |
+| [`src/backend/`](src/backend/) | API (Python 3.12 + FastAPI) y esquema de la base de datos |
+| [`src/data/`](src/data/) | Trabajo del equipo de Data |
+| [`src/ai/`](src/ai/) | Trabajo del equipo de IA |
 | [`architecture/`](architecture/) | Decisiones de arquitectura (ADR) y diagramas |
 | [`docs/`](docs/) | Documentación del proyecto (por ejemplo, el [CI](docs/ci.md)) |
 | [`.github/`](.github/) | Workflows de CI, plantilla de PR y `CODEOWNERS` |
@@ -102,7 +102,7 @@ Cada carpeta tiene su propio `README.md` con más detalle.
 
 ## Arrancar en local
 
-El código de `frontend/` y `backend/` es, por ahora, una **demo «hola mundo»** que prueba que las tecnologías funcionan juntas: la web muestra un saludo que la API lee de PostgreSQL.
+El código de `src/frontend/` y `src/backend/` es, por ahora, una **demo «hola mundo»** que prueba que las tecnologías funcionan juntas: la web muestra un saludo que la API lee de PostgreSQL.
 
 ```mermaid
 flowchart LR
@@ -130,17 +130,17 @@ Las credenciales por defecto (`admisiones` / `admisiones`) son solo para local; 
 
 El proceso completo está en [`CONTRIBUTING.md`](CONTRIBUTING.md). En resumen:
 
-- **Ramas permanentes:** `develop` (integración) → `stage` (pre-producción) → `main` (producción, rama por defecto). Solo reciben cambios por Pull Request.
+- **Ramas permanentes:** `develop` (integración) → `main` (producción, rama por defecto). Solo reciben cambios por Pull Request.
 - **Ramas de trabajo:** salen de `develop` y siguen el formato `tipo/<nº-issue>-descripcion` (`feature/`, `fix/`, `docs/`, `chore/`).
-- **Aprobaciones:** 1 code owner hacia `develop`, 2 hacia `stage` y 2 hacia `main` (una del profesor). Nadie aprueba su propia PR.
-- **Merge:** squash hacia `develop`; merge commit en las promociones a `stage` y `main`.
+- **Aprobaciones:** 1 code owner hacia `develop` y 2 en la promoción `develop` → `main` (una del profesor). Nadie aprueba su propia PR.
+- **Merge:** squash hacia `develop`; merge commit en la promoción a `main`.
 - **Issues:** la PR lleva `Closes #N` en la descripción; la issue se cierra sola cuando el cambio llega a `main`.
 
 Los responsables de cada carpeta se definen en `.github/CODEOWNERS`.
 
 ## Integración continua (CI)
 
-Cada push y cada PR hacia `develop`, `stage` o `main` ejecuta el workflow de GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)), que comprueba formato, seguridad, tests e integración con Docker Compose y publica el resultado en la PR. En el Sprint 1 la mayoría de comprobaciones están vacías y se irán completando. Detalle en [`docs/ci.md`](docs/ci.md).
+Cada push y cada PR hacia `develop` o `main` ejecuta el workflow de GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)), que comprueba formato, seguridad, tests e integración con Docker Compose y publica el resultado en la PR. En el Sprint 1 la mayoría de comprobaciones están vacías y se irán completando. Detalle en [`docs/ci.md`](docs/ci.md).
 
 ## Equipos
 

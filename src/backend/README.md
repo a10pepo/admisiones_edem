@@ -7,7 +7,7 @@ Por ahora contiene la **demo de tecnologías** (hola mundo).
 ## Contenido
 
 ```
-backend/
+src/backend/
 ├── app/main.py        # API (FastAPI)
 ├── db/init.sql        # Esquema inicial de la base de datos (PostgreSQL)
 ├── Dockerfile
