@@ -7,7 +7,7 @@ Por ahora contiene la **demo de tecnologías** (hola mundo).
 ## Contenido
 
 ```
-frontend/
+src/frontend/
 ├── src/App.jsx        # Página principal
 ├── src/main.jsx       # Punto de entrada de React
 ├── index.html

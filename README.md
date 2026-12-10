@@ -41,7 +41,7 @@ flowchart LR
     B -- SQL --> D[(PostgreSQL · :5432)]
 ```
 
-El código de `frontend/` y `backend/` es, por ahora, una demo mínima que prueba que las tecnologías funcionan juntas: la web muestra un saludo que la API lee de PostgreSQL.
+El código de `src/frontend/` y `src/backend/` es, por ahora, una demo mínima que prueba que las tecnologías funcionan juntas: la web muestra un saludo que la API lee de PostgreSQL.
 
 **Requisito:** Docker Desktop (o Docker + Docker Compose).
 
