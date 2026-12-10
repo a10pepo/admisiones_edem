@@ -11,7 +11,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - ./backend/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./src/backend/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
       - datos_db:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -20,7 +20,7 @@ services:
       retries: 10
 
   back:
-    build: ./backend
+    build: ./src/backend
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-admisiones}:${POSTGRES_PASSWORD:-admisiones}@db:5432/${POSTGRES_DB:-admisiones}
     ports:
@@ -30,7 +30,7 @@ services:
         condition: service_healthy
 
   front:
-    build: ./frontend
+    build: ./src/frontend
     environment:
       API_URL: http://back:8000
     ports:
