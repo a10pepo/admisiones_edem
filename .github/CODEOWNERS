@@ -6,7 +6,7 @@
 # Nota: si varias reglas coinciden, manda la última.
 
 # Por defecto, todo el repositorio
-*                  @a10pepo @SofiaPinilla
+*                  @a10pepo @SofiaPinilla @mdemiriam
 
 # Por áreas
 /frontend/          @kopernyko @Naxito04 @davidgallart @jaimesanfelix @DevLitos
@@ -16,4 +16,4 @@
 /architecture/     
 
 # Configuración del repo y CI
-/.github/          @a10pepo @SofiaPinilla
+/.github/          @a10pepo @SofiaPinilla @mdemiriam
