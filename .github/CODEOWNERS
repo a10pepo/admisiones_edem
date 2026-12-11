@@ -1,14 +1,19 @@
-# Responsables generales del repositorio
-# CODEOWNERS asigna revisores a las PR; el reparto de tareas se organiza
-# por áreas entre quienes participan en cada sprint. Indica el equipo
-# responsable en cada issue y asigna allí a la persona encargada; la asignación
-# puede cambiar en cada sprint.
-#
-# Los code owners revisan PR y no sustituyen la asignación de tareas del sprint.
-# Cuando se acuerden los miembros concretos de cada área para un sprint, añade
-# sus usuarios de GitHub a las reglas de esa área para que reciban solicitudes
-# de revisión.
-*                  @kopernyko @Naxito04 @davidgallart @jaimesanfelix @DevLitos
+# CODEOWNERS
+# Qué es: fichero que asigna responsables (code owners) a cada parte del código.
+# Para qué sirve: cuando una PR modifica archivos de una carpeta, GitHub pide
+# automáticamente la revisión de su dueño. Con "Require review from Code Owners"
+# activado en las ramas protegidas, esa aprobación es obligatoria para mergear.
+# Nota: si varias reglas coinciden, manda la última.
 
-# La configuración del repositorio también requiere revisión de los líderes.
-/.github/          @kopernyko @Naxito04 @davidgallart @jaimesanfelix @DevLitos
+# Por defecto, todo el repositorio
+*                  @a10pepo @SofiaPinilla
+
+# Por áreas
+/frontend/          @kopernyko @Naxito04 @davidgallart @jaimesanfelix @DevLitos
+/backend/           @kopernyko @Naxito04 @davidgallart @jaimesanfelix @DevLitos
+/data/             
+/ai/               
+/architecture/     
+
+# Configuración del repo y CI
+/.github/          @a10pepo @SofiaPinilla
