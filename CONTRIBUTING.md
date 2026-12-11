@@ -59,7 +59,15 @@ En todas: nadie aprueba su propia PR, y si se suben commits después de una apro
 - `develop`, `stage` y `main` están protegidas contra el borrado.
 - Las issues se cierran automáticamente cuando el cambio llega a `main`. Para ello, la PR a `develop` lleva `Closes #N` **escrito en la descripción** (para varias: `Closes #3, closes #2`) y no se elimina del mensaje del commit al hacer squash.
 
-## 5. Plantilla de PR
+## 5. Promoción a main
+
+La promoción de ⁠ develop ⁠ a ⁠ main ⁠ es manual, mediante una pull request, y no se hace de forma automática al fusionar en ⁠ develop ⁠. ⁠ develop ⁠ es la rama de integración; ⁠ main ⁠ solo recibe las versiones que se decide promover, para mantener el control de qué cambios llegan.
+
+•⁠  ⁠Cuándo: al final de cada sprint, o cuando una entrega esté lista.
+•⁠  ⁠Cómo: se abre una PR de ⁠ develop ⁠ hacia ⁠ main ⁠ (sin issue enlazada) y se fusiona con Merge commit.
+•⁠  ⁠Requisitos: 2 aprobaciones, una de ellas del profesor, CI en verde y sin conflictos.
+
+## 6. Plantilla de PR
 
 La plantilla está en `.github/pull_request_template.md` y aparece al abrir cualquier PR. En las promociones, «Issue relacionada» se deja vacía.
 
