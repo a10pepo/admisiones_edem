@@ -1,6 +1,6 @@
 name: CI
 
-# Se ejecuta en cada commit (push) a cualquier rama y en cada pull request
+# Se ejecuta en cada push a cualquier rama y en cada pull request
 # hacia las ramas permanentes. Al mergear una PR se produce un push a la
 # rama destino, por lo que el CI vuelve a ejecutarse sobre el resultado.
 # Documentación: docs/ci.md
@@ -16,7 +16,7 @@ on:
 permissions:
   contents: read
 
-# Cancela ejecuciones anteriores de la misma rama/PR si llega un commit nuevo.
+# Cancela ejecuciones anteriores de la misma rama/PR si llega un push nuevo.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -27,6 +27,7 @@ concurrency:
 #
 # Las acciones se fijan por SHA completo del commit (referencia inmutable).
 # Para actualizarlas, sustituye el SHA y el comentario con la versión.
+# Las herramientas de Python (ruff, pip-audit) se fijan por versión exacta.
 jobs:
   actionlint:
     name: Validación del workflow (actionlint)
@@ -60,16 +61,25 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Sprint 1: job vacío. Cuando se cierre la selección de tecnologías
-      # (issue #7), sustituir este paso por uno por departamento:
-      #   - Frontend: formatter/linter del frontend en su carpeta.
-      #   - Backend: formatter/linter del backend en su carpeta.
-      #   - Data: formatter/linter de notebooks, SQL o scripts de datos.
-      # Cada paso debe terminar con código distinto de 0 si el formato no es
-      # correcto (modo "check", nunca reescribiendo ficheros).
-      - name: Comprobar formato
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Instalar Ruff (versión fijada)
         run: |
-          echo "Comprobación de formato pendiente de definir (issue #7)."
+          python -m pip install --no-cache-dir "ruff==0.17.7"
+      # Solo backend (Ruff). Solo comprueba: nunca reescribe ficheros.
+      # Frontend: sin herramienta de formato acordada por el equipo.
+      # Data e IA: todavía no hay código que comprobar.
+      - name: Comprobar formato del backend (ruff format --check)
+        run: |
+          ruff format --check src/backend
+      # Se ejecuta aunque falle el paso anterior, para ver todos los problemas
+      # de una vez.
+      - name: Comprobar reglas de código del backend (ruff check)
+        if: ${{ !cancelled() }}
+        run: |
+          ruff check src/backend
 
   security:
     name: Vulnerabilidades de seguridad
@@ -80,15 +90,23 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Sprint 1: job vacío. Cuando se cierre la selección de tecnologías
-      # (issue #7), añadir:
-      #   - Frontend: auditoría de dependencias del frontend.
-      #   - Backend: auditoría de dependencias y análisis estático (SAST).
-      #   - Data: auditoría de dependencias de los scripts y pipelines.
-      #   - Común: detección de secretos en el repositorio.
-      - name: Análisis de seguridad
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Instalar pip-audit (versión fijada)
         run: |
-          echo "Análisis de seguridad pendiente de definir (issue #7)."
+          python -m pip install --no-cache-dir "pip-audit==2.10.1"
+      # Solo backend (pip-audit): busca vulnerabilidades conocidas en las
+      # dependencias de requirements.txt; no analiza el código ni revisa toda
+      # la seguridad de la aplicación. Con --strict, una dependencia que no se
+      # pueda auditar también hace fallar el job. No modifica las dependencias.
+      # Frontend: sin herramienta acordada. Data e IA: todavía no hay código
+      # que comprobar. Análisis estático y detección de secretos: pendientes
+      # de acordar por el equipo.
+      - name: Auditar dependencias del backend (pip-audit --strict)
+        run: |
+          pip-audit --strict -r src/backend/requirements.txt
 
   tests:
     name: Tests
@@ -99,31 +117,73 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Sprint 1: job vacío. Cuando exista código (issues #3 y #7), añadir
-      # un paso por departamento que ejecute sus tests:
-      #   - Frontend: tests unitarios y de componentes.
-      #   - Backend: tests unitarios y de API.
-      #   - Data: tests de transformaciones y validación de datos.
-      - name: Ejecutar tests
+      # Pendiente: todavía no existen tests. Cuando el equipo de backend añada
+      # los primeros, sustituir este paso por la ejecución de pytest (instalando
+      # antes las dependencias del backend) y cambiar el estado de `tests` a
+      # `Activo` en el job `report`.
+      - name: Tests pendientes (no hay tests todavía)
         run: |
-          echo "Ejecución de tests pendiente de definir (issues #3 y #7)."
+          echo "::warning title=Tests pendientes::La ejecución de pytest está pendiente de implementar."
 
   integration:
     name: Integración (Docker Compose)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      SALUDO_ESPERADO: "¡Hola mundo desde PostgreSQL!"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Sprint 1: job vacío. Cuando exista docker-compose.yml, sustituir por:
-      #   1. docker compose up -d --build --wait
-      #   2. Tests de integración o de humo contra los servicios levantados.
-      #   3. docker compose down -v (en un paso con `if: always()`).
-      - name: Tests de integración
+      - name: Levantar los servicios (docker compose up)
         run: |
-          echo "Integración con Docker Compose pendiente de definir (futuros sprints)."
+          docker compose up -d --build --wait --wait-timeout 180
+      # Los servicios pueden tardar unos segundos en responder: curl reintenta
+      # (también ante errores HTTP) antes de dar la comprobación por fallida.
+      # Cada respuesta se guarda primero en un fichero y se comprueba después,
+      # sin tuberías: si curl falla, el paso falla (el shell por defecto de
+      # Actions usa `bash -e`, que no tiene `pipefail`).
+      - name: Comprobar la API (/api/health)
+        run: |
+          curl --silent --show-error --fail --max-time 10 \
+            --retry 15 --retry-delay 2 --retry-connrefused --retry-all-errors \
+            --output "${RUNNER_TEMP}/health.json" \
+            http://localhost:8000/api/health
+          cat "${RUNNER_TEMP}/health.json"; echo
+          jq -e '.estado == "ok"' "${RUNNER_TEMP}/health.json"
+      - name: Comprobar el saludo guardado en PostgreSQL (/api/saludo)
+        run: |
+          curl --silent --show-error --fail --max-time 10 \
+            --retry 15 --retry-delay 2 --retry-connrefused --retry-all-errors \
+            --output "${RUNNER_TEMP}/saludo.json" \
+            http://localhost:8000/api/saludo
+          cat "${RUNNER_TEMP}/saludo.json"; echo
+          jq -e --arg esperado "${SALUDO_ESPERADO}" '.mensaje == $esperado' "${RUNNER_TEMP}/saludo.json"
+      - name: Comprobar que la web se sirve (puerto 5173)
+        run: |
+          curl --silent --show-error --fail --max-time 10 \
+            --retry 15 --retry-delay 2 --retry-connrefused --retry-all-errors \
+            --output "${RUNNER_TEMP}/web.html" \
+            http://localhost:5173/
+          grep --quiet 'id="root"' "${RUNNER_TEMP}/web.html"
+      - name: Comprobar la comunicación web → API (proxy de Vite)
+        run: |
+          curl --silent --show-error --fail --max-time 10 \
+            --retry 15 --retry-delay 2 --retry-connrefused --retry-all-errors \
+            --output "${RUNNER_TEMP}/proxy.json" \
+            http://localhost:5173/api/saludo
+          cat "${RUNNER_TEMP}/proxy.json"; echo
+          jq -e --arg esperado "${SALUDO_ESPERADO}" '.mensaje == $esperado' "${RUNNER_TEMP}/proxy.json"
+      - name: Mostrar estado y logs de los servicios (solo si algo falla)
+        if: failure()
+        run: |
+          docker compose ps --all
+          docker compose logs --no-color
+      - name: Apagar los servicios y borrar volúmenes
+        if: always()
+        run: |
+          docker compose down -v
 
   # Informe automático de los resultados del CI en la PR (ver docs/ci.md).
   report:
@@ -153,21 +213,61 @@ jobs:
               skipped: '⏭️ Omitido',
             };
 
-            // Estado de implementación durante el Sprint 1.
-            // Actualizar cuando se implementen los jobs reales.
+            // Estado de implementación de cada job: `Activo` o `Pendiente`.
+            // Actualizar cuando se implemente un job pendiente.
             const implementation = {
               actionlint: 'Activo',
-              format: 'Pendiente',
-              security: 'Pendiente',
+              format: 'Activo',
+              security: 'Activo',
               tests: 'Pendiente',
-              integration: 'Pendiente',
+              integration: 'Activo',
             };
 
-            const rows = Object.entries(needs).map(([job, r]) =>
-              `| ${job} | ${icon[r.result] ?? r.result} | ${implementation[job] ?? 'Sin definir'} |`
+            // Qué comprueba cada job, para indicar exactamente qué ha fallado.
+            const checks = {
+              actionlint: 'validación del propio workflow',
+              format: 'formato y reglas de código del backend (Ruff)',
+              security: 'vulnerabilidades conocidas en las dependencias del backend (pip-audit)',
+              tests: 'tests (pytest)',
+              integration: 'integración con Docker Compose (API, saludo, web y proxy)',
+            };
+
+            // Alcance de los jobs activos que no cubren todo el proyecto.
+            const scope = {
+              format: 'solo backend',
+              security: 'solo backend',
+            };
+
+            const label = (job) => {
+              const state = implementation[job] ?? 'Sin definir';
+              return state === 'Activo' && scope[job] ? `${state} (${scope[job]})` : state;
+            };
+
+            const jobs = Object.entries(needs);
+            const rows = jobs.map(([job, r]) =>
+              `| ${job} | ${icon[r.result] ?? r.result} | ${label(job)} |`
             );
 
-            const allPassed = Object.values(needs).every(r => r.result === 'success');
+            const allPassed = jobs.every(([, r]) => r.result === 'success');
+            const active = jobs.filter(([job]) => implementation[job] === 'Activo').map(([job]) => job);
+            const pending = jobs.filter(([job]) => implementation[job] !== 'Activo').map(([job]) => job);
+
+            const failed = jobs.filter(([, r]) => r.result !== 'success');
+
+            let summary;
+            if (!allPassed) {
+              summary = [
+                '❌ CI con comprobaciones no superadas:',
+                '',
+                ...failed.map(([job, r]) =>
+                  `- **${job}**: ${icon[r.result] ?? r.result} · ${checks[job] ?? 'sin descripción'}`
+                ),
+              ].join('\n');
+            } else if (pending.length > 0) {
+              summary = `✅ Comprobaciones activas superadas (${active.join(', ')}) · ⏳ Pendientes de implementar: ${pending.join(', ')}`;
+            } else {
+              summary = '✅ Todas las comprobaciones superadas';
+            }
 
             const url = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const marker = '<!-- ci-report -->';
@@ -176,14 +276,17 @@ jobs:
               marker,
               '## Resultado del CI',
               '',
-              allPassed ? '✅ Ejecución correcta del CI' : '❌ CI con comprobaciones no superadas',
+              summary,
               '',
               '| Job | Ejecución | Implementación |',
               '|---|---|---|',
               ...rows,
               '',
-              'Los jobs pendientes todavía no realizan comprobaciones reales.',
+              'format y security comprueban únicamente el backend (`src/backend`): el frontend, Data e IA no tienen todavía comprobaciones propias de formato ni de seguridad.',
               '',
+              ...(pending.length > 0
+                ? [`Los jobs pendientes (${pending.join(', ')}) todavía no tienen sus comprobaciones implementadas.`, '']
+                : []),
               `Commit: ${context.payload.pull_request.head.sha.slice(0, 7)}`,
               '',
               `[Ver ejecución completa](${url})`,

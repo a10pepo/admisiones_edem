@@ -1,83 +1,71 @@
 # Continuous Integration (CI)
 
-El CI está definido en [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) y se ejecuta con GitHub Actions.
+El sistema de integración continua (CI) del proyecto comprueba automáticamente los cambios que se suben al repositorio, para detectar errores antes de integrarlos y facilitar el trabajo conjunto entre los distintos equipos.
+
+Está definido en [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), se ejecuta con GitHub Actions y usa las tecnologías del proyecto para comprobar el formato del código, la seguridad de las dependencias, los tests y la integración de los servicios.
 
 ## Cuándo se ejecuta
 
 | Evento | Cuándo |
 |---|---|
-| `push` | En cada commit subido a cualquier rama. Al mergear una PR se produce un push en la rama destino, así que el CI también se ejecuta tras cada merge. |
+| `push` | En cada push a cualquier rama. Al mergear una PR se produce un push en la rama destino, así que el CI también se ejecuta tras cada merge. |
 | `pull_request` | Al abrir o actualizar una PR hacia `develop`, `stage` o `main`. |
 
-Por eso en una PR aparecen los checks dos veces: una ejecución por el push a la rama y otra por la PR. El job `report` solo se ejecuta en la de la PR; en la del push aparece como omitido (*skipped*), y es lo esperado. Si llega un commit nuevo, las ejecuciones anteriores de la misma rama o PR se cancelan.
+Una rama con una PR abierta hacia una rama permanente genera dos ejecuciones por cada push: una por el `push` a la rama y otra por la PR. El job `report` solo se ejecuta en la de la PR; en la del `push` aparece como omitido (*skipped*), y es lo esperado. Una rama sin PR genera solo la ejecución del `push`. Si llega un push nuevo, las ejecuciones anteriores de la misma rama o PR se cancelan.
 
 ## Jobs
 
 Los jobs de comprobación son independientes: un fallo en uno no impide que se ejecuten los demás. El job `report` espera a que terminen todos para publicar el resultado.
 
-| Job | Qué comprueba | Estado (Sprint 1) |
-|---|---|---|
-| `actionlint` | Que el propio workflow es válido (sintaxis, expresiones y scripts de shell). | Activo |
-| `format` | Que el código tiene el formato correcto. | Vacío |
-| `security` | Vulnerabilidades en dependencias y código, y secretos expuestos. | Vacío |
-| `tests` | Que los tests pasan. | Vacío |
-| `integration` | Que los servicios arrancan juntos con Docker Compose y responden. | Vacío |
-| `report` | No comprueba nada: publica en la PR un comentario con el resultado de los demás jobs. | Activo |
+| Job | Qué comprueba | Herramienta | Estado |
+|---|---|---|---|
+| `actionlint` | Que el propio workflow es válido (sintaxis, expresiones y scripts de shell). | actionlint | Activo |
+| `format` | Que el backend (`src/backend`) cumple el formato y las reglas de código. | Ruff | Activo (solo backend) |
+| `security` | Que las dependencias del backend no tienen vulnerabilidades conocidas. | pip-audit | Activo (solo backend) |
+| `tests` | Que los tests pasan. | pytest | Pendiente |
+| `integration` | Que los servicios arrancan juntos y funcionan: API, base de datos, web y comunicación entre la web y la API. | Docker Compose y curl | Activo |
+| `report` | Publica en la PR un comentario con el resultado de los demás jobs. | GitHub Actions | Activo |
 
-Los jobs vacíos solo muestran un mensaje y terminan en verde. Un check en verde de un job vacío indica que se ha ejecutado, no que haya comprobado nada: la columna `Implementación` del informe en la PR muestra qué jobs realizan ya comprobaciones reales. Se irán completando en los siguientes sprints.
+Actualmente, las comprobaciones de formato y seguridad se aplican al backend, mientras que las de integración verifican el arranque y la comunicación entre los servicios de la aplicación. Las comprobaciones se irán ampliando conforme avance el desarrollo del proyecto.
 
-## Cómo completar los jobs
+Los jobs pendientes muestran un aviso durante su ejecución. La columna `Implementación` del informe permite distinguir las comprobaciones activas de las pendientes, independientemente de su resultado de ejecución.
 
-1. Esperar a que la tecnología de cada departamento esté decidida (issue #7) y exista su carpeta de código (issue #3).
-2. En el job correspondiente de `ci.yml`, sustituir el paso con `echo` por un paso por departamento (Frontend, Backend, Data). Cada job incluye comentarios con lo que se espera.
-3. Cada comprobación debe terminar con un código de salida distinto de 0 cuando falla. Las herramientas de formato deben usarse en modo comprobación, sin reescribir ficheros.
-4. Si una herramienta necesita configurarse (versión de lenguaje, caché de dependencias), usar la acción oficial correspondiente y fijarla por SHA (ver abajo).
-5. El job `integration` se completa cuando exista `docker-compose.yml`: levantar los servicios con `docker compose up -d --build --wait`, ejecutar los tests de integración y apagar con `docker compose down -v` en un paso con `if: always()`.
-6. Al convertir un job vacío en real, cambiar su estado de `Pendiente` a `Activo` en el objeto `implementation` del job `report` (ver abajo).
+### `format`
+
+Ejecuta Ruff, con Python 3.12, sobre `src/backend`. Solo comprueba, nunca reescribe ficheros:
+
+- `ruff format --check src/backend`: el código tiene el formato esperado.
+- `ruff check src/backend`: el código cumple las reglas de Ruff. Se ejecuta aunque falle la comprobación anterior, para ver todos los problemas de una vez.
+
+### `security`
+
+Ejecuta `pip-audit --strict -r src/backend/requirements.txt`, con Python 3.12. Falla si alguna dependencia del backend tiene una vulnerabilidad conocida y, por `--strict`, también si alguna no se puede auditar. No modifica las dependencias.
+
+`pip-audit` busca vulnerabilidades *conocidas* en las dependencias de `requirements.txt`. No analiza el código de la aplicación ni comprueba toda su seguridad.
+
+### `tests`
+
+Actualmente no existen tests en el proyecto, por lo que la ejecución de pytest queda pendiente. El job muestra un aviso y el informe de la PR refleja su estado.
+
+### `integration`
+
+Levanta el proyecto con Docker Compose y comprueba cuatro cosas:
+
+1. `GET /api/health` responde `{"estado": "ok"}` (la API está levantada).
+2. `GET /api/saludo` devuelve el saludo guardado en PostgreSQL: `¡Hola mundo desde PostgreSQL!`.
+3. La web se sirve en el puerto 5173.
+4. La web se comunica con la API a través del proxy de Vite: `GET http://localhost:5173/api/saludo` devuelve el mismo saludo.
+
+Si algo falla, el job muestra el estado y los logs de los servicios. Al terminar, tanto si todo va bien como si no, apaga los contenedores y borra los volúmenes. Estas comprobaciones validan el funcionamiento básico de la aplicación y la comunicación entre sus servicios, pero no sustituyen a los tests funcionales.
 
 ## Informe en la PR
 
-El job `report` publica un comentario en la PR con el resultado del CI, para verlo sin entrar en la pestaña *Checks*.
+El job `report` publica automáticamente un comentario en la PR con los resultados del CI, incluso cuando alguna comprobación falla.
 
-**Cuándo se ejecuta:**
+El informe muestra el resultado y el estado de implementación de cada job, junto con el commit evaluado y un enlace a la ejecución completa.
 
-- Solo en Pull Requests procedentes de ramas de este propio repositorio. La condición que lo garantiza se mantiene en el código por seguridad; no conviene eliminarla.
-- Se ejecuta aunque algún job falle (`!cancelled()`), para que el informe muestre el fallo. No se ejecuta si la ejecución se cancela, por ejemplo al llegar un commit nuevo.
+El mensaje general distingue tres casos:
 
-**Qué publica:** una tabla con cada job, su resultado (`Ejecución`) y si ya realiza comprobaciones reales (`Implementación`), junto con el commit evaluado y un enlace a la ejecución completa.
-
-**Sin duplicados:** el comentario incluye una marca oculta (`<!-- ci-report -->`). En cada ejecución, el job busca un comentario de `github-actions[bot]` con esa marca: si existe lo actualiza, y si no, crea uno nuevo. Así cada PR tiene un único informe, que refleja el último commit.
-
-**Autenticación:** usa el `GITHUB_TOKEN` que GitHub Actions genera automáticamente en cada ejecución, con el permiso `pull-requests: write` que declara el job. No hay que configurar ningún secreto.
-
-**Mantenimiento:**
-
-- Al implementar un job real, actualizar su estado en el objeto `implementation` del script.
-- Al añadir un job nuevo, incluirlo en `needs` del job `report` y en `implementation`.
-- Utiliza `actions/github-script`, fijado por SHA como el resto de acciones.
-
-## Plantilla de Pull Request
-
-La plantilla está en [`.github/pull_request_template.md`](../.github/pull_request_template.md). GitHub solo usa las plantillas que están en la rama por defecto del repositorio (`main`), así que aparecerá automáticamente en las PR nuevas cuando este archivo llegue a `main` tras las promociones `develop` → `stage` → `main`. No se aplica a las PR ya abiertas. Incluye:
-
-- **Issue relacionada:** `Closes #N`, necesario para que la issue se cierre al llegar a `main`. En las promociones `develop` → `stage` y `stage` → `main` se deja vacía.
-- **Qué cambia** y **Tipo de cambio**, según el prefijo de la rama.
-- **Cómo se ha probado:** pasos para comprobar los cambios.
-- **Checklist** antes de pedir revisión: rama, destino, pruebas, formato, CI en verde, documentación y ausencia de datos personales o credenciales.
-- Un apartado opcional sobre cómo nos hemos sentido haciendo la tarea.
-
-## Normas del workflow
-
-- **Permisos mínimos:** el workflow tiene `contents: read` a nivel global. Si un job necesita más, se declaran en ese job, nunca a nivel global. Por ejemplo, `report` declara `pull-requests: write` para comentar en la PR. Los permisos de un job sustituyen a los globales para ese job.
-- **Acciones fijadas por SHA:** cada `uses:` apunta al SHA completo del commit, con la versión en un comentario (`# v7.0.1`). Para actualizar una acción, se cambian el SHA y el comentario en una PR.
-- **Checkout sin credenciales:** `persist-credentials: false` evita que el token de GitHub quede guardado en el repositorio clonado.
-- **Herramientas descargadas:** se fijan por versión y se verifica su checksum SHA-256 (ver el job `actionlint`).
-- **Secretos:** el CI actual no necesita ninguno. Si en el futuro hace falta, se añaden en *Settings → Secrets and variables → Actions* y se documentan aquí; nunca se escriben en el workflow.
-
-## Validar el workflow en local
-
-```bash
-actionlint .github/workflows/ci.yml
-```
-
-Instalación: <https://github.com/rhysd/actionlint/blob/main/docs/install.md>
+- `❌ CI con comprobaciones no superadas`: identifica los jobs que han fallado o no se han ejecutado.
+- `✅ Comprobaciones activas superadas · ⏳ Pendientes de implementar`: se han superado las comprobaciones activas, pero todavía existen jobs pendientes.
+- `✅ Todas las comprobaciones superadas`: todos los jobs están implementados y han finalizado correctamente.
