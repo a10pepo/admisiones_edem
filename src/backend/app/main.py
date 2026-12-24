@@ -1,11 +1,22 @@
 import os
 
 import psycopg
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from app.routers import auth, users
 
 DATABASE_URL = os.environ["DATABASE_URL"]
 
 app = FastAPI(title="Admisiones EDEM · Hola mundo")
+app.include_router(auth.router)
+app.include_router(users.router)
+
+
+@app.exception_handler(NotImplementedError)
+def not_implemented(request: Request, exc: NotImplementedError):
+    """Responde 501 en los endpoints que todavía son un esqueleto."""
+    return JSONResponse(status_code=501, content={"detail": "Pendiente de implementar"})
 
 
 @app.get("/api/health")

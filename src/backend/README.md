@@ -9,6 +9,10 @@ Por ahora contiene la **demo de tecnologías** (hola mundo).
 ```
 src/backend/
 ├── app/main.py        # API (FastAPI)
+├── app/routers/       # Endpoints (auth, users), sin lógica de negocio
+├── app/services/      # Lógica de negocio y acceso a datos
+├── app/schemas.py     # Datos de entrada y salida
+├── app/security.py    # Autenticación con Microsoft Entra ID
 ├── db/init.sql        # Esquema inicial de la base de datos (PostgreSQL)
 ├── Dockerfile
 └── requirements.txt
@@ -26,7 +30,15 @@ docker compose up --build
 |---|---|
 | `GET /api/health` | Comprueba que la API está levantada |
 | `GET /api/saludo` | Devuelve el saludo guardado en PostgreSQL |
+| `POST /api/auth/register` | Registra al titular del token como candidato (*esqueleto*) |
+| `POST /api/auth/login` | Comprueba el token y devuelve el usuario (*esqueleto*) |
+| `GET /api/users` | Lista todos los usuarios (*esqueleto*) |
+| `GET /api/users/{user_id}` | Devuelve un usuario (*esqueleto*) |
+| `PUT /api/users/{user_id}` | Actualiza un usuario (*esqueleto*) |
+| `DELETE /api/users/{user_id}` | Da de baja a un usuario (*esqueleto*) |
 | `/docs` | Documentación interactiva de la API |
+
+Los endpoints marcados como *esqueleto* exigen un token Bearer y responden `501` hasta que se implementen.
 
 La API queda en http://localhost:8000.
 
