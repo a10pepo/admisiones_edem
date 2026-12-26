@@ -1,7 +1,19 @@
 from datetime import date
 from enum import StrEnum
+from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field, SecretStr, StringConstraints
+
+# PostgreSQL text columns cannot store NUL characters, so reject them here.
+Name = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=100, pattern=r"^[^\x00]+$"
+    ),
+]
+Phone = Annotated[
+    str, StringConstraints(strip_whitespace=True, pattern=r"^\+?[0-9 ()-]{6,20}$")
+]
 
 
 class UserRole(StrEnum):
@@ -16,17 +28,19 @@ class UserRole(StrEnum):
 class UserData(BaseModel):
     """Datos que puede escribir el cliente.
 
-    entra_oid y email salen del token; role e is_active no se aceptan aquí
-    para que nadie pueda asignarse permisos.
+    role e is_active no se aceptan aquí para que nadie pueda asignarse permisos.
     """
 
-    first_name: str = Field(min_length=1)
-    last_name: str = Field(min_length=1)
-    phone: str = Field(min_length=1)
+    first_name: Name
+    last_name: Name
+    phone: Phone
 
 
 class UserRegister(UserData):
     """Cuerpo de POST /api/auth/register."""
+
+    email: EmailStr
+    password: SecretStr = Field(min_length=8, max_length=128)
 
 
 class UserUpdate(UserData):
@@ -34,7 +48,7 @@ class UserUpdate(UserData):
 
 
 class UserOut(BaseModel):
-    """Usuario que devuelve la API (sin entra_oid)."""
+    """Usuario que devuelve la API (sin password_hash)."""
 
     user_id: int
     first_name: str

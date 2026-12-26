@@ -8,7 +8,6 @@ CREATE TYPE interview_status AS ENUM ('SCHEDULED', 'COMPLETED', 'CANCELLED');
 -- Tables
 CREATE TABLE users (
     user_id SERIAL PRIMARY KEY,
-    entra_oid TEXT NOT NULL UNIQUE,
     first_name TEXT NOT NULL,
     last_name TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,

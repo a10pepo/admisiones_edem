@@ -11,8 +11,9 @@ src/backend/
 ├── app/main.py        # API (FastAPI)
 ├── app/routers/       # Endpoints (auth, users), sin lógica de negocio
 ├── app/services/      # Lógica de negocio y acceso a datos
+├── app/database.py    # Conexión a PostgreSQL
 ├── app/schemas.py     # Datos de entrada y salida
-├── app/security.py    # Autenticación con Microsoft Entra ID
+├── app/security.py    # Hash de contraseñas (Argon2) y autenticación
 ├── db/init.sql        # Esquema inicial de la base de datos (PostgreSQL)
 ├── Dockerfile
 └── requirements.txt
@@ -30,7 +31,7 @@ docker compose up --build
 |---|---|
 | `GET /api/health` | Comprueba que la API está levantada |
 | `GET /api/saludo` | Devuelve el saludo guardado en PostgreSQL |
-| `POST /api/auth/register` | Registra al titular del token como candidato (*esqueleto*) |
+| `POST /api/auth/register` | Registra un candidato con email y contraseña (`201`, `409` si el email ya existe, `422` si los datos no son válidos) |
 | `POST /api/auth/login` | Comprueba el token y devuelve el usuario (*esqueleto*) |
 | `GET /api/users` | Lista todos los usuarios (*esqueleto*) |
 | `GET /api/users/{user_id}` | Devuelve un usuario (*esqueleto*) |
