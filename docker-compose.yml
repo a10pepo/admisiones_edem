@@ -23,6 +23,7 @@ services:
     build: ./src/backend
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-admisiones}:${POSTGRES_PASSWORD:-admisiones}@db:5432/${POSTGRES_DB:-admisiones}
+      JWT_SECRET: ${JWT_SECRET:-clave-solo-para-desarrollo-local-no-usar-en-produccion}
     ports:
       - "8000:8000"
     depends_on:

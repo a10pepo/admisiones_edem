@@ -47,6 +47,20 @@ class UserUpdate(UserData):
     """Cuerpo de PUT /api/users/{user_id}: reemplaza todos los campos."""
 
 
+class UserLogin(BaseModel):
+    """Cuerpo de POST /api/auth/login."""
+
+    email: EmailStr
+    password: SecretStr
+
+
+class Token(BaseModel):
+    """Respuesta de POST /api/auth/login."""
+
+    access_token: str
+    token_type: str = "bearer"
+
+
 class UserOut(BaseModel):
     """Usuario que devuelve la API (sin password_hash)."""
 
