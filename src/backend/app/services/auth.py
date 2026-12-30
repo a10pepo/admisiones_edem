@@ -10,13 +10,13 @@ DUMMY_HASH = hash_password("dummy-password")
 
 
 def register_user(data: UserRegister) -> UserOut:
-    """Crea un candidato; 409 si el email ya está registrado."""
+    """Crea un candidato; 401 si el email ya está registrado."""
     password_hash = hash_password(data.password.get_secret_value())
     try:
         user = users_repo.create_user(data, password_hash, UserRole.CANDIDATE)
     except UniqueViolation:
         raise HTTPException(
-            status.HTTP_409_CONFLICT, "Email is already registered"
+            status.HTTP_401_CONFLICT, "Unauthorized"
         ) from None
     return UserOut(**user)
 

@@ -34,7 +34,7 @@ docker compose up --build
 |---|---|
 | `GET /api/health` | Comprueba que la API está levantada |
 | `GET /api/saludo` | Devuelve el saludo guardado en PostgreSQL |
-| `POST /api/auth/register` | Registra un candidato con email y contraseña (`201`, `409` si el email ya existe, `422` si los datos no son válidos) |
+| `POST /api/auth/register` | Registra un candidato con email y contraseña (`201`, `401` si el email ya existe, `422` si los datos no son válidos) |
 | `POST /api/auth/login` | Inicia sesión con email y contraseña, y devuelve un token JWT que caduca a los 30 minutos (`401` si las credenciales no son correctas, `422` si los datos no son válidos) |
 | `GET /api/users` | Lista todos los usuarios (*esqueleto*) |
 | `GET /api/users/{user_id}` | Devuelve un usuario (*esqueleto*) |
