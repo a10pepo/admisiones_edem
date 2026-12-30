@@ -16,7 +16,7 @@ def register_user(data: UserRegister) -> UserOut:
         user = users_repo.create_user(data, password_hash, UserRole.CANDIDATE)
     except UniqueViolation:
         raise HTTPException(
-            status.HTTP_401_CONFLICT, "Unauthorized"
+            status.HTTP_401_UNAUTHORIZED, "Could not register the user"
         ) from None
     return UserOut(**user)
 
