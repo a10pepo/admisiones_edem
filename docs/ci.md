@@ -20,7 +20,7 @@ Los jobs de comprobación son independientes: un fallo en uno no impide que se e
 | `actionlint` | Que el propio workflow es válido (sintaxis, expresiones y scripts de shell). | Activo |
 | `format` | Que el código tiene el formato correcto. | Vacío |
 | `security` | Vulnerabilidades en dependencias y código, y secretos expuestos. | Vacío |
-| `tests` | Que los tests pasan. | Vacío |
+| `tests` | Que los tests pasan. | Activo (Backend) |
 | `integration` | Que los servicios arrancan juntos con Docker Compose y responden. | Vacío |
 | `report` | No comprueba nada: publica en la PR un comentario con el resultado de los demás jobs. | Activo |
 
@@ -34,6 +34,19 @@ Los jobs vacíos solo muestran un mensaje y terminan en verde. Un check en verde
 4. Si una herramienta necesita configurarse (versión de lenguaje, caché de dependencias), usar la acción oficial correspondiente y fijarla por SHA (ver abajo).
 5. El job `integration` se completa cuando exista `docker-compose.yml`: levantar los servicios con `docker compose up -d --build --wait`, ejecutar los tests de integración y apagar con `docker compose down -v` en un paso con `if: always()`.
 6. Al convertir un job vacío en real, cambiar su estado de `Pendiente` a `Activo` en el objeto `implementation` del job `report` (ver abajo).
+
+## Job `tests`
+
+Ejecuta los tests de pytest del backend (`src/backend/tests/`) contra un PostgreSQL real:
+
+- Levanta un servicio `postgres:16-alpine` (la misma versión que `docker-compose.yml`) con una base de datos `admisiones_test`. El job espera a que el servicio esté listo gracias a su *healthcheck*.
+- Instala Python 3.12 con `actions/setup-python`, con caché de pip según `src/backend/requirements.txt`.
+- Instala las dependencias y ejecuta `python -m pytest` desde `src/backend`.
+- Los tests aplican `db/init.sql` al empezar y vacían las tablas antes de cada test. Por eso `TEST_DATABASE_URL` debe apuntar a una base de datos cuyo nombre termine en `_test`: si no, los tests se niegan a arrancar.
+
+Las credenciales de PostgreSQL del job solo existen dentro de la ejecución y no son secretos. Cómo ejecutar los tests en local: [`src/backend/README.md`](../src/backend/README.md#tests).
+
+Frontend y Data añadirán sus pasos a este mismo job cuando tengan tests.
 
 ## Informe en la PR
 
